@@ -76,21 +76,23 @@ Automated via Bitbucket Pipelines on push to `main`:
 
 ## Repository Structure
 
+```
 .
 ├── app/
-│ ├── views/
-│ │ └── index.html # Main page template
-│ ├── server.ts # Express app
-│ └── server.test.ts # Unit tests (Jest)
+│   ├── views/
+│   │   └── index.html          # Main page template
+│   ├── server.ts               # Express app
+│   └── server.test.ts          # Unit tests (Jest)
 ├── failover/
-│ └── index.html # Failover page (hosted on GCS bucket)
+│   └── index.html              # Failover page (hosted on GCS bucket)
 ├── static/
-│ ├── hi.js
-│ ├── heart.svg
-│ └── explanation.txt # Explanation for static subdomain
-├── iam/ # IAM service account key (excluded from repo, provided via email)
+│   ├── hi.js
+│   ├── heart.svg
+│   └── explanation.txt         # Explanation for static subdomain
+├── iam/                        # IAM service account key (excluded from repo, provided via email)
 ├── bitbucket-pipelines.yml
 ├── .gitignore
 ├── package.json
 ├── tsconfig.json
 └── README.md
+```

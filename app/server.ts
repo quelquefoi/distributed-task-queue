@@ -57,15 +57,25 @@ app.use((req: Request, res: Response) => {
   res.status(404).send("Not Found");
 });
 
-const server = app.listen(port, "0.0.0.0", () => {
-  console.log(`Server listening on 0.0.0.0:${PORT}`);
+// error handler
+app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
+  console.error(err.stack);
+  res.status(500).send("Internal Server Error");
 });
 
-process.on("SIGTERM", () => {
-  console.log("SIGTERM received, shutting down gracefully...");
-  server.close(() => {
-    console.log("Server closed.");
-    process.exit(0);
+export { app };
+
+if (require.main === module) {
+  const server = app.listen(port, "0.0.0.0", () => {
+    console.log(`Server listening on 0.0.0.0:${PORT}`);
   });
-  setTimeout(() => process.exit(1), 10_000).unref();
-});
+
+  process.on("SIGTERM", () => {
+    console.log("SIGTERM received, shutting down gracefully...");
+    server.close(() => {
+      console.log("Server closed.");
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10_000).unref();
+  });
+}

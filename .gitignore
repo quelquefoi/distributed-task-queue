@@ -21,7 +21,6 @@ dist/
 
 # Maven
 target/
-dist/
 
 # JetBrains IDE
 .idea/
@@ -48,5 +47,8 @@ Thumbs.db
 *.mov
 *.wmv
 
-# Iam
-iam.json
+# IAM
+iam/
+
+# CI/CD
+cicd/

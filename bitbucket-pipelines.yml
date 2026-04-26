@@ -1,24 +1,22 @@
-#  Template NodeJS build
-
-#  This template allows you to validate your NodeJS code.
-#  The workflow allows running tests and code linting on the default branch.
-
-image: node:16
+image: google/cloud-sdk:latest
 
 pipelines:
-  default:
-    - parallel:
-        - step:
-            name: Build and Test
-            caches:
-              - node
-            script:
-              - npm install
-              - npm test
-        - step:
-            name: Code linting
-            script:
-              - npm install eslint
-              - npx eslint .
-            caches:
-              - node
+  branches:
+    main:
+      - step:
+          name: CI - Run Tests
+          image: node:20
+          script:
+            - npm install
+            - npm test
+
+      - step:
+          name: CD - Deploy to GCP
+          script:
+            - trap 'rm -f gcp-key.json' EXIT
+            - echo "$GCP_KEY" > gcp-key.json
+            - gcloud auth activate-service-account --key-file=gcp-key.json
+            - gcloud config set project block-river-494405
+            - gcloud compute instance-groups managed rolling-action replace block-river-take-home-a --region=asia-east1
+            - gsutil -m rsync -r -d failover/ gs://block-river-failover/
+            - gsutil -m rsync -r -d static/ gs://static.br.tsaochun.com/

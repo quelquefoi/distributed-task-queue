@@ -1,0 +1,40 @@
+import request from "supertest";
+import os from "os";
+import { app } from "./server";
+
+describe("GET /health", () => {
+  it("returns 200 OK", async () => {
+    const res = await request(app).get("/health");
+    expect(res.status).toBe(200);
+    expect(res.text).toBe("OK");
+  });
+});
+
+describe("GET /", () => {
+  it("returns 200 with hostname", async () => {
+    const res = await request(app).get("/");
+    expect(res.status).toBe(200);
+    expect(res.text).toContain(os.hostname());
+  });
+});
+
+describe("Security headers", () => {
+  it("sets HSTS header", async () => {
+    const res = await request(app).get("/health");
+    expect(res.headers["strict-transport-security"]).toBe(
+      "max-age=31536000; includeSubDomains",
+    );
+  });
+
+  it("sets X-Content-Type-Options", async () => {
+    const res = await request(app).get("/health");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+  });
+});
+
+describe("GET /nonexistent", () => {
+  it("returns 404", async () => {
+    const res = await request(app).get("/nonexistent");
+    expect(res.status).toBe(404);
+  });
+});

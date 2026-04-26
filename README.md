@@ -2,7 +2,6 @@
 
 ## Architecture Overview
 
-```
 app.br.tsaochun.com (HTTPS)
 └── Layer 1 LB
 ├── Backend 1: VM Instance Group (Node.js / Express)
@@ -12,7 +11,6 @@ app.br.tsaochun.com (HTTPS)
 failover.br.tsaochun.com (HTTPS)
 └── Layer 2 LB
 └── GCS Bucket (failover page)
-```
 
 ## Components
 
@@ -38,13 +36,14 @@ failover.br.tsaochun.com (HTTPS)
 ### Failover Page
 
 - Hosted on GCS bucket
-- Served via `failover.br.tsaochun.com` when the VM instance group is down
+- `app.br.tsaochun.com` uses Cloud DNS primaryBackup routing policy with a health check — when the VMs are down, DNS automatically points the same hostname to the GCS failover bucket instead
+- `failover.br.tsaochun.com` also points directly to the same bucket (for testing)
 
 ### Static Assets
 
 - Hosted on a separate GCS bucket at `static.br.tsaochun.com`
 - Proper `Cache-Control` and `X-*` headers configured
-- See [explanation](./static/explaination.txt) for why a separate subdomain is used
+- See [explanation](./static/explanation.txt) for why a separate subdomain is used
 
 ### Security
 
@@ -61,23 +60,35 @@ failover.br.tsaochun.com (HTTPS)
   - `Storage Object Viewer` + `Storage Bucket Viewer (Beta)` — read-only access to GCS buckets
 - The service account key is excluded from this repository for security reasons and will be provided separately via email.
 
+A separate service account (`block-river-cicd`) is used for CI/CD with write access to the GCS buckets and compute instance group management.
+
+### CI/CD
+
+Automated via Bitbucket Pipelines on push to `main`:
+
+1. **CI** — Runs unit tests with Jest
+2. **CD** — Deploys to GCP:
+   - Rolling replace of VM instance group (`block-river-take-home-a`)
+   - Syncs `failover/` to GCS bucket (`block-river-failover`)
+   - Syncs `static/` to GCS bucket (`static.br.tsaochun.com`)
+
 ## Repository Structure
 
-```
 .
 ├── app/
-│   ├── views/
-│   │   └── index.html        # Main page template
-│   └── server.ts             # Express app
+│ ├── views/
+│ │ └── index.html # Main page template
+│ ├── server.ts # Express app
+│ └── server.test.ts # Unit tests (Jest)
 ├── failover/
-│   └── index.html            # Failover page (hosted on GCS bucket)
+│ └── index.html # Failover page (hosted on GCS bucket)
 ├── static/
-│   ├── hi.js
-│   ├── heart.svg
-│   └── explaination.txt      # Explanation for static subdomain
-├── iam/                      # Service account key (excluded from repo, provided via email)
+│ ├── hi.js
+│ ├── heart.svg
+│ └── explanation.txt # Explanation for static subdomain
+├── iam/ # IAM service account key (excluded from repo, provided via email)
+├── bitbucket-pipelines.yml
 ├── .gitignore
 ├── package.json
 ├── tsconfig.json
 └── README.md
-```

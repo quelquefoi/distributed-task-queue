@@ -2,15 +2,17 @@
 
 ## Architecture Overview
 
+```
 app.br.tsaochun.com (HTTPS)
 └── Layer 1 LB
-├── Backend 1: VM Instance Group (Node.js / Express)
-│ ├── instance-1
-│ └── instance-2
-└── Backend 2: static.br.tsaochun.com → GCS Bucket (image / script)
+    ├── Backend 1: VM Instance Group (Node.js / Express)
+    │   ├── instance-1
+    │   └── instance-2
+    └── Backend 2: static.br.tsaochun.com → GCS Bucket (image / script)
 failover.br.tsaochun.com (HTTPS)
 └── Layer 2 LB
-└── GCS Bucket (failover page)
+    └── GCS Bucket (failover page)
+```
 
 ## Components
 

@@ -22,7 +22,7 @@ describe("Security headers", () => {
   it("sets HSTS header", async () => {
     const res = await request(app).get("/health");
     expect(res.headers["strict-transport-security"]).toBe(
-      "max-age=31536000; includeSubDomains",
+      "max-age=31536000; includeSubDomains; preload",
     );
   });
 

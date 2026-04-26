@@ -12,7 +12,7 @@ if (isNaN(port)) throw new Error(`Invalid PORT: ${PORT}`);
 app.use((req: Request, res: Response, next: NextFunction) => {
   res.setHeader(
     "Strict-Transport-Security",
-    "max-age=31536000; includeSubDomains",
+    "max-age=31536000; includeSubDomains; preload",
   );
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");

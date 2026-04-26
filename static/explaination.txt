@@ -1,0 +1,7 @@
+Explain why we need the above extra sub-domain:
+
+1. Static/ Dynamic Resource Separation: Offloading images and scripts to a bucket reduces the load and traffic on the VMs allowing them to handle logic and compute more efficiently or run on a smaller machine.
+
+2. CDN & Caching: By using a dedicated bucket and subdomain, we can enable CDN and set 'Cache-Control' headers, which cached at Google edge locations worldwide.
+
+3. Cookie-Free Request: Cookies set on the main domain are not sent with requests to the subdomain, keep header small and reduce bandwidth usage.

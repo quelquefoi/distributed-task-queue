@@ -1,45 +1,83 @@
-**Edit a file, create a new file, and clone from Bitbucket in under 2 minutes**
+# FSE Part A
 
-When you're done, you can delete the content in this README and update the file with details for others getting started with your repository.
+## Architecture Overview
 
-*We recommend that you open this README in another tab as you perform the tasks below. You can [watch our video](https://youtu.be/0ocf7u76WSo) for a full demo of all the steps in this tutorial. Open the video in a new tab to avoid leaving Bitbucket.*
+```
+app.br.tsaochun.com (HTTPS)
+└── Layer 1 LB
+├── Backend 1: VM Instance Group (Node.js / Express)
+│ ├── instance-1
+│ └── instance-2
+└── Backend 2: static.br.tsaochun.com → GCS Bucket (image / script)
+failover.br.tsaochun.com (HTTPS)
+└── Layer 2 LB
+└── GCS Bucket (failover page)
+```
 
----
+## Components
 
-## Edit a file
+### Web App
 
-You’ll start by editing this README file to learn how to edit a file in Bitbucket.
+- Runtime: Node.js + Express (TypeScript)
+- Each instance displays its own hostname to demonstrate load balancing
+- Endpoints: `GET /` (main page), `GET /health` (health check)
+- Auto-starts on system boot via systemd
 
-1. Click **Source** on the left side.
-2. Click the README.md link from the list of files.
-3. Click the **Edit** button.
-4. Delete the following text: *Delete this line to make a change to the README from Bitbucket.*
-5. After making your change, click **Commit** and then **Commit** again in the dialog. The commit page will open and you’ll see the change you just made.
-6. Go back to the **Source** page.
+### Load Balancer
 
----
+- **Layer 1** (`app.br.tsaochun.com`): HTTPS load balancer with two backends — VM instance group (uses `/health` for health checks) and static assets GCS bucket
+- **Layer 2** (`failover.br.tsaochun.com`): HTTPS load balancer backed by a GCS bucket, serves the failover page when all VM instances are unhealthy
 
-## Create a file
+### SSL
 
-Next, you’ll add a new file to this repository.
+- Google-managed SSL certificates on all three domains:
+  - `app.br.tsaochun.com`
+  - `failover.br.tsaochun.com`
+  - `static.br.tsaochun.com`
 
-1. Click the **New file** button at the top of the **Source** page.
-2. Give the file a filename of **contributors.txt**.
-3. Enter your name in the empty file space.
-4. Click **Commit** and then **Commit** again in the dialog.
-5. Go back to the **Source** page.
+### Failover Page
 
-Before you move on, go ahead and explore the repository. You've already seen the **Source** page, but check out the **Commits**, **Branches**, and **Settings** pages.
+- Hosted on GCS bucket
+- Served via `failover.br.tsaochun.com` when the VM instance group is down
 
----
+### Static Assets
 
-## Clone a repository
+- Hosted on a separate GCS bucket at `static.br.tsaochun.com`
+- Proper `Cache-Control` and `X-*` headers configured
+- See [explanation](./static/explaination.txt) for why a separate subdomain is used
 
-Use these steps to clone from SourceTree, our client for using the repository command-line free. Cloning allows you to work on your files locally. If you don't yet have SourceTree, [download and install first](https://www.sourcetreeapp.com/). If you prefer to clone from the command line, see [Clone a repository](https://confluence.atlassian.com/x/4whODQ).
+### Security
 
-1. You’ll see the clone button under the **Source** heading. Click that button.
-2. Now click **Check out in SourceTree**. You may need to create a SourceTree account or log in.
-3. When you see the **Clone New** dialog in SourceTree, update the destination path and name if you’d like to and then click **Clone**.
-4. Open the directory you just created to see your repository’s files.
+- All domains enforce HTTPS (HTTP redirects to HTTPS at load balancer level)
+- HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Content-Security-Policy` applied on all domains via GCP load balancer response headers
+- App server additionally sets the same security headers at the application level
 
-Now that you're more familiar with your Bitbucket repository, go ahead and add a new file locally. You can [push your change back to Bitbucket with SourceTree](https://confluence.atlassian.com/x/iqyBMg), or you can [add, commit,](https://confluence.atlassian.com/x/8QhODQ) and [push from the command line](https://confluence.atlassian.com/x/NQ0zDQ).
+### IAM
+
+- An additional GCP account is provisioned with the following roles:
+  - `Compute Instance Admin (v1)` — full access to compute instances
+  - `Compute Viewer` — read-only access to load balancer settings
+  - `DNS Reader` — read-only access to DNS settings
+  - `Storage Object Viewer` + `Storage Bucket Viewer (Beta)` — read-only access to GCS buckets
+- The service account key is excluded from this repository for security reasons and will be provided separately via email.
+
+## Repository Structure
+
+```
+.
+├── app/
+│   ├── views/
+│   │   └── index.html        # Main page template
+│   └── server.ts             # Express app
+├── failover/
+│   └── index.html            # Failover page (hosted on GCS bucket)
+├── static/
+│   ├── hi.js
+│   ├── heart.svg
+│   └── explaination.txt      # Explanation for static subdomain
+├── iam/                      # Service account key (excluded from repo, provided via email)
+├── .gitignore
+├── package.json
+├── tsconfig.json
+└── README.md
+```

@@ -5,7 +5,6 @@ export interface Task {
   createdAt: string;
   updatedAt?: string;
   result?: string;
-  error?: string;
 }
 
 export type TaskStatus = "pending" | "processing" | "completed" | "failed";

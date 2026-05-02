@@ -1,4 +1,5 @@
 import app from "./app";
+import "./worker";
 
 const PORT = process.env.PORT ?? "8080";
 const port = parseInt(PORT, 10);

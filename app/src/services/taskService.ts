@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { Task } from "../types/task";
 import redis from "../config/redis";
+import taskQueue from "../config/queue";
 
 const tasksKey = "recentTasks";
 const maxTasks = 50;
@@ -30,7 +31,21 @@ export async function createTask(input: string): Promise<Task> {
     .zremrangebyrank(tasksKey, 0, -(maxTasks + 1))
     .exec();
 
+  // add task to queue from redis
+  await taskQueue.add("process", { taskId: task.id });
+
   return task;
 }
 
-export async function getRecentTask() {}
+export async function getRecentTask() {
+  const ids = await redis.zrevrange("recentTasks", 0, maxTasks - 1);
+  if (ids.length === 0) return [];
+
+  const pipeline = redis.pipeline();
+  ids.forEach((id) => {
+    pipeline.hgetall(`task:${id}`);
+  });
+  const result = await pipeline.exec();
+
+  return result?.map((x) => x[1] as Task).filter(Boolean) ?? [];
+}

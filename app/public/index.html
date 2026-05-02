@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hello</title>
+    <title>Tasks</title>
     <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     <style>
       body {
@@ -84,12 +84,12 @@
               No records yet.
             </td>
           </tr>
-          <tr v-for="item in list" :key="item.id">
-            <td>{{ item.order }}</td>
-            <td>{{ item.createdAt }}</td>
+          <tr v-for="(item, index) in list" :key="item.id">
+            <td>{{ list.length - index }}</td>
+            <td>{{ formatUTC(item.createdAt) }}</td>
             <td>{{ item.status }}</td>
             <td>{{ item.input }}</td>
-            <td>{{ item.updatedAt ?? '—' }}</td>
+            <td>{{ item.updatedAt ? formatUTC(item.updatedAt):'—' }}</td>
             <td>{{ item.result ?? '—' }}</td>
           </tr>
         </tbody>
@@ -146,7 +146,11 @@
             inputText.value = "";
             await getTasks();
           }
-          return { hostname, inputText, list, handleSubmit };
+
+          function formatUTC(time) {
+            return new Date(time).toUTCString();
+          }
+          return { hostname, inputText, list, handleSubmit, formatUTC };
         },
       }).mount("#app");
     </script>

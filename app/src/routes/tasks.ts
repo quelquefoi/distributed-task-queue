@@ -21,10 +21,9 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.get("/", (req: Request, res: Response) => {
-  const tasks: Task[] = [
-    { id: 1, createdAt: "234", input: "test", status: "pending" },
-  ];
+router.get("/", async (req: Request, res: Response) => {
+  const tasks: Task[] = await getRecentTask();
+
   res.status(200).send({ tasks });
 });
 

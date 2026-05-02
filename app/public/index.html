@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hello</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 32px;
+      }
+
+      .form {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+
+      .form textarea {
+        flex: 1;
+        margin-bottom: 0;
+      }
+
+      textarea {
+        width: 88%;
+        padding: 8px;
+        max-width: 100%;
+      }
+
+      button {
+        padding: 8px 16px;
+      }
+
+      button:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 24px;
+      }
+
+      th,
+      td {
+        border: 1px solid #ccc;
+        padding: 8px;
+        text-align: left;
+        font-size: 14px;
+      }
+
+      th {
+        background: #f0f0f0;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <h1>FSE Take Home Part B</h1>
+      <p>Served by :<b>{{ hostname }}</b></p>
+      <div class="form">
+        <textarea v-model="inputText" placeholder="Enter text..."></textarea>
+        <button @click="handleSubmit" :disabled="!inputText.trim()">
+          Submit
+        </button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Created</th>
+            <th>Status</th>
+            <th>Input</th>
+            <th>Handled</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-if="list.length === 0">
+            <td colspan="6" style="text-align: center; color: #aaa">
+              No records yet.
+            </td>
+          </tr>
+          <tr v-for="item in list" :key="item.id">
+            <td>{{ item.order }}</td>
+            <td>{{ item.createdAt }}</td>
+            <td>{{ item.status }}</td>
+            <td>{{ item.input }}</td>
+            <td>{{ item.updatedAt ?? '—' }}</td>
+            <td>{{ item.result ?? '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <script>
+      const { createApp, ref, onMounted } = Vue;
+
+      createApp({
+        setup() {
+          const hostname = ref("loading...");
+          const inputText = ref("");
+          const list = ref([]);
+
+          onMounted(async () => {
+            getInfo();
+            getTasks();
+            setInterval(getTasks, 2000);
+          });
+
+          async function getInfo() {
+            try {
+              const res = await fetch("/info");
+              const data = await res.json();
+              hostname.value = data.hostname ?? "";
+            } catch (err) {
+              console.error("fetch info failed", err.message);
+            }
+          }
+
+          async function getTasks() {
+            try {
+              const res = await fetch("/tasks");
+              const data = await res.json();
+              list.value = data.tasks ?? [];
+            } catch (err) {
+              console.error("fetch tasks failed", err.message);
+            }
+          }
+
+          async function handleSubmit() {
+            const item = {
+              id: 0,
+              status: "pending",
+              input: inputText.value.trim(),
+            };
+
+            await fetch("/tasks", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(item),
+            });
+
+            inputText.value = "";
+            await getTasks();
+          }
+          return { hostname, inputText, list, handleSubmit };
+        },
+      }).mount("#app");
+    </script>
+  </body>
+</html>

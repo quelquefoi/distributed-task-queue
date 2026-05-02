@@ -2,11 +2,9 @@ import express, { Request, Response, NextFunction } from "express";
 import os from "os";
 import path from "path";
 import fs from "fs";
+import tasksRouter from "./routes/tasks";
 
 const app = express();
-const PORT = process.env.PORT ?? "8080";
-const port = parseInt(PORT, 10);
-if (isNaN(port)) throw new Error(`Invalid PORT: ${PORT}`);
 
 // middleware
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -22,6 +20,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 app.disable("x-powered-by");
+app.use(express.json());
+app.use(express.static("public"));
 
 // logger
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -37,20 +37,15 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 });
 
 // routes
-const indexTemplate = fs.readFileSync(
-  path.join(__dirname, "views/index.html"),
-  "utf-8",
-);
-
-app.get("/", (req: Request, res: Response) => {
-  const index = indexTemplate.replace("{{HOSTNAME}}", os.hostname());
-  res.setHeader("Content-Type", "text/html; charset=utf-8");
-  res.send(index);
+app.get("/info", (req: Request, res: Response) => {
+  res.json({ hostname: os.hostname() });
 });
 
 app.get("/health", (req: Request, res: Response) => {
   res.status(200).send("OK");
 });
+
+app.use("/tasks", tasksRouter);
 
 // 404
 app.use((req: Request, res: Response) => {
@@ -63,19 +58,4 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   res.status(500).send("Internal Server Error");
 });
 
-export { app };
-
-if (require.main === module) {
-  const server = app.listen(port, "0.0.0.0", () => {
-    console.log(`Server listening on 0.0.0.0:${PORT}`);
-  });
-
-  process.on("SIGTERM", () => {
-    console.log("SIGTERM received, shutting down gracefully...");
-    server.close(() => {
-      console.log("Server closed.");
-      process.exit(0);
-    });
-    setTimeout(() => process.exit(1), 10_000).unref();
-  });
-}
+export default app;

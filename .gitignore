@@ -52,3 +52,8 @@ iam/
 
 # CI/CD
 cicd/
+
+# prisma
+/app/generated/prisma
+
+.env

@@ -5,7 +5,7 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../app/generated/prisma"
+  output   = "../generated/prisma"
 }
 
 datasource db {
@@ -20,10 +20,10 @@ enum TaskStatus {
 }
 
 model Task {
-  id Int @id @default(autoincrement())
+  id String @id
   input String
   result String?
-  status TaskStatus @default(pending)
-  createdAt DateTime @default(now())
+  status TaskStatus
+  createdAt DateTime
   updatedAt DateTime @updatedAt
 }

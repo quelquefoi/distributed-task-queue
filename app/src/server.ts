@@ -1,7 +1,8 @@
+import "dotenv/config";
 import app from "./app";
 import "./worker";
 
-const PORT = process.env.PORT ?? "8080";
+const PORT = process.env.PORT ?? "8089";
 const port = parseInt(PORT, 10);
 if (isNaN(port)) throw new Error(`Invalid PORT: ${PORT}`);
 

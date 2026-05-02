@@ -1,6 +1,7 @@
 import { Worker } from "bullmq";
 import { bullmqConnection } from "./config/queue";
 import redis from "./config/redis";
+import db from "./config/db";
 
 const worker = new Worker(
   "tasks",
@@ -12,6 +13,8 @@ const worker = new Worker(
 
     const result = randomResult();
 
+    const task = await redis.hgetall(`task:${taskId}`);
+
     if (result === "failed") {
       await redis.hset(
         `task:${taskId}`,
@@ -20,6 +23,16 @@ const worker = new Worker(
         "updatedAt",
         new Date().toISOString(),
       );
+
+      await db.task.create({
+        data: {
+          id: task.id,
+          input: task.input,
+          status: "failed",
+          createdAt: task.createdAt,
+          updatedAt: task.updatedAt,
+        },
+      });
       throw new Error("failed");
     } else {
       await redis.hset(
@@ -31,6 +44,17 @@ const worker = new Worker(
         "updatedAt",
         new Date().toISOString(),
       );
+
+      await db.task.create({
+        data: {
+          id: task.id,
+          input: task.input,
+          status: "completed",
+          result: "successful",
+          createdAt: task.createdAt,
+          updatedAt: task.updatedAt,
+        },
+      });
     }
   },
   { connection: bullmqConnection },
@@ -48,5 +72,8 @@ function randomResult() {
   }
   return "successful";
 }
+
+worker.on("completed", (job) => console.log(`Job {job.id} completed`));
+worker.on("failed", (job, err) => console.log(`Job {job.id} failed`, err));
 
 export default worker;

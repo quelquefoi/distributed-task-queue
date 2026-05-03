@@ -1,6 +1,6 @@
 import request from "supertest";
 import os from "os";
-import { app } from "./server";
+import app from "./app";
 
 describe("GET /health", () => {
   it("returns 200 OK", async () => {

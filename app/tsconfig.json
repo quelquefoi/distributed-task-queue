@@ -9,5 +9,5 @@
     "outDir": "dist",
     "types": ["jest", "node"]
   },
-  "include": ["app/**/*.ts"]
+  "include": ["src/**/*.ts"]
 }

@@ -57,3 +57,4 @@ cicd/
 /app/generated/prisma
 
 .env
+dist/

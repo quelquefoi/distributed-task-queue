@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrate
+spec:
+  template:
+    spec:
+      containers:
+        - name: migrate
+          image: asia-east1-docker.pkg.dev/block-river-494405/block-river/tasks:latest
+          command: ["npx", "prisma", "migrate", "deploy"]
+          env:
+            - name: DATABASE_URL
+              value: "postgresql://postgres:postgres@db:5432/postgres"
+      restartPolicy: Never
+  backoffLimit: 3

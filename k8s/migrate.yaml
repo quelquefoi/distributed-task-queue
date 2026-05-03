@@ -8,6 +8,7 @@ spec:
       containers:
         - name: migrate
           image: asia-east1-docker.pkg.dev/block-river-494405/block-river/tasks:latest
+          imagePullPolicy: Always
           command: ["npx", "prisma", "migrate", "deploy"]
           env:
             - name: DATABASE_URL

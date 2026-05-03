@@ -15,6 +15,7 @@ spec:
       containers:
         - name: tasks-app
           image: asia-east1-docker.pkg.dev/block-river-494405/block-river/tasks:latest
+          imagePullPolicy: Always
           ports:
             - containerPort: 8080
           env:

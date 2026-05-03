@@ -8,16 +8,16 @@ const worker = new Worker(
   async (job) => {
     const { taskId } = job.data;
 
-    await redis.hset(`task:${taskId}`, "status", "processing");
+    await redis.hset(`{task}:${taskId}`, "status", "processing");
     await randomSleep();
 
     const result = randomResult();
 
-    const task = await redis.hgetall(`task:${taskId}`);
+    const task = await redis.hgetall(`{task}:${taskId}`);
 
     if (result === "failed") {
       await redis.hset(
-        `task:${taskId}`,
+        `{task}:${taskId}`,
         "status",
         "failed",
         "updatedAt",
@@ -29,14 +29,14 @@ const worker = new Worker(
           id: task.id,
           input: task.input,
           status: "failed",
-          createdAt: task.createdAt,
-          updatedAt: task.updatedAt,
+          createdAt: new Date(task.createdAt),
+          updatedAt: new Date(),
         },
       });
       throw new Error("failed");
     } else {
       await redis.hset(
-        `task:${taskId}`,
+        `{task}:${taskId}`,
         "status",
         "completed",
         "result",
@@ -51,13 +51,16 @@ const worker = new Worker(
           input: task.input,
           status: "completed",
           result: "successful",
-          createdAt: task.createdAt,
-          updatedAt: task.updatedAt,
+          createdAt: new Date(task.createdAt),
+          updatedAt: new Date(),
         },
       });
     }
   },
-  { connection: bullmqConnection },
+  {
+    connection: bullmqConnection,
+    prefix: "{bull}",
+  },
 );
 
 function randomSleep() {
@@ -73,7 +76,7 @@ function randomResult() {
   return "successful";
 }
 
-worker.on("completed", (job) => console.log(`Job {job.id} completed`));
-worker.on("failed", (job, err) => console.log(`Job {job.id} failed`, err));
+worker.on("completed", (job) => console.log(`Job ${job.id} completed`));
+worker.on("failed", (job, err) => console.log(`Job ${job?.id} failed`, err));
 
 export default worker;

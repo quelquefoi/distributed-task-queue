@@ -2,8 +2,8 @@ export interface Task {
   id: string;
   input: string;
   status: TaskStatus;
-  createdAt: string;
-  updatedAt?: string;
+  createdAt: Date;
+  updatedAt?: Date;
   result?: string;
 }
 

@@ -6,17 +6,53 @@ pipelines:
       - step:
           name: CI - Run Tests
           image: node:20
+          caches:
+            - node
           script:
+            - cd app
             - npm install
             - npm test
 
       - step:
-          name: CD - Deploy to GCP
+          name: CD - Build & Push Image
+          services:
+            - docker
           script:
             - trap 'rm -f gcp-key.json' EXIT
             - echo "$GCP_KEY" > gcp-key.json
             - gcloud auth activate-service-account --key-file=gcp-key.json
             - gcloud config set project block-river-494405
-            - gcloud compute instance-groups managed rolling-action replace block-river-take-home-a --region=asia-east1
+            - gcloud auth configure-docker asia-east1-docker.pkg.dev --quiet
+            - docker build --no-cache -t asia-east1-docker.pkg.dev/block-river-494405/block-river/tasks:latest ./app
+            - docker push asia-east1-docker.pkg.dev/block-river-494405/block-river/tasks:latest
+
+      - step:
+          name: CD - Deploy to GKE
+          script:
+            - trap 'rm -f gcp-key.json' EXIT
+            - echo "$GCP_KEY" > gcp-key.json
+            - gcloud auth activate-service-account --key-file=gcp-key.json
+            - gcloud config set project block-river-494405
+            - gcloud components install gke-gcloud-auth-plugin --quiet
+            - gcloud container clusters get-credentials block-river-asia --region=asia-east1
+            - |
+              cat > /tmp/secrets.yaml << EOF
+              apiVersion: v1
+              kind: Secret
+              metadata:
+                name: app-secrets
+              type: Opaque
+              stringData:
+                DATABASE_URL: "postgresql://postgres:${CLOUD_SQL_PASSWORD}@10.127.0.4:5432/postgres"
+              EOF
+            - kubectl apply -f /tmp/secrets.yaml
+            - kubectl apply -f k8s/app.yaml
+            - kubectl rollout restart deployment/tasks-app
+            - kubectl rollout status deployment/tasks-app
+            - gcloud container clusters get-credentials block-river-us1 --region=us-central1
+            - kubectl apply -f /tmp/secrets.yaml
+            - kubectl apply -f k8s/app.yaml
+            - kubectl rollout restart deployment/tasks-app
+            - kubectl rollout status deployment/tasks-app
             - gsutil -m rsync -r -d failover/ gs://block-river-failover/
             - gsutil -m rsync -r -d static/ gs://static.br.tsaochun.com/

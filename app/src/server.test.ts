@@ -10,9 +10,9 @@ describe("GET /health", () => {
   });
 });
 
-describe("GET /", () => {
+describe("GET /info", () => {
   it("returns 200 with hostname", async () => {
-    const res = await request(app).get("/");
+    const res = await request(app).get("/info");
     expect(res.status).toBe(200);
     expect(res.text).toContain(os.hostname());
   });

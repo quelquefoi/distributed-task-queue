@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: tasks-app
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: tasks-app
@@ -19,22 +19,47 @@ spec:
             - containerPort: 8080
           env:
             - name: DATABASE_URL
-              value: "postgresql://postgres:postgres@db:5432/postgres"
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: DATABASE_URL
             - name: REDIS_HOST
-              value: "redis"
+              value: "10.140.0.28"
             - name: REDIS_PORT
               value: "6379"
+            - name: REDIS_CLUSTER
+              value: "true"
             - name: PORT
               value: "8080"
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: tasks-app
 spec:
-  type: LoadBalancer
+  type: NodePort
   selector:
     app: tasks-app
   ports:
     - port: 80
       targetPort: 8080
+      nodePort: 30080

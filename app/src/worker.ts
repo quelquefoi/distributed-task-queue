@@ -13,9 +13,14 @@ const worker = new Worker(
 
     const result = randomResult();
 
-    const task = await redis.hgetall(`{task}:${taskId}`);
-
     if (result === "failed") {
+      await db.task.update({
+        where: { id: taskId },
+        data: {
+          status: "failed",
+        },
+      });
+
       await redis.hset(
         `{task}:${taskId}`,
         "status",
@@ -24,17 +29,16 @@ const worker = new Worker(
         new Date().toISOString(),
       );
 
-      await db.task.create({
-        data: {
-          id: task.id,
-          input: task.input,
-          status: "failed",
-          createdAt: new Date(task.createdAt),
-          updatedAt: new Date(),
-        },
-      });
       throw new Error("failed");
     } else {
+      await db.task.update({
+        where: { id: taskId },
+        data: {
+          status: "completed",
+          result: "successful",
+        },
+      });
+
       await redis.hset(
         `{task}:${taskId}`,
         "status",
@@ -44,17 +48,6 @@ const worker = new Worker(
         "updatedAt",
         new Date().toISOString(),
       );
-
-      await db.task.create({
-        data: {
-          id: task.id,
-          input: task.input,
-          status: "completed",
-          result: "successful",
-          createdAt: new Date(task.createdAt),
-          updatedAt: new Date(),
-        },
-      });
     }
   },
   {

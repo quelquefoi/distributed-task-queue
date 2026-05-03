@@ -54,7 +54,8 @@ iam/
 cicd/
 
 # prisma
-/app/generated/prisma
+generated/
 
 .env
 dist/
+k8s/secret.yaml

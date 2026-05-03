@@ -1,7 +1,7 @@
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: migrate
+  name: db-migrate
 spec:
   template:
     spec:
@@ -11,6 +11,9 @@ spec:
           command: ["npx", "prisma", "migrate", "deploy"]
           env:
             - name: DATABASE_URL
-              value: "postgresql://postgres:postgres@db:5432/postgres"
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: DATABASE_URL
       restartPolicy: Never
   backoffLimit: 3

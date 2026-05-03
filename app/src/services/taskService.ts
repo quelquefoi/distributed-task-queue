@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { Task } from "../types/task";
 import redis from "../config/redis";
 import taskQueue from "../config/queue";
+import db from "../config/db";
 
 const tasksKey = "{task}:recent";
 const maxTasks = 50;
@@ -13,8 +14,17 @@ export async function createTask(input: string): Promise<Task> {
     id: randomUUID(),
     input,
     status: "pending",
-    createdAt: new Date(now).toISOString(),
+    createdAt: new Date(now),
   };
+
+  await db.task.create({
+    data: {
+      id: task.id,
+      input: task.input,
+      status: task.status,
+      createdAt: task.createdAt,
+    },
+  });
 
   await redis
     .pipeline()

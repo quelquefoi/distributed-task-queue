@@ -33,7 +33,7 @@ pipelines:
             - echo "$GCP_KEY" > gcp-key.json
             - gcloud auth activate-service-account --key-file=gcp-key.json
             - gcloud config set project block-river-494405
-            - gcloud components install gke-gcloud-auth-plugin --quiet
+            - sudo apt-get install -y google-cloud-cli-gke-gcloud-auth-plugin
             - gcloud container clusters get-credentials block-river-asia --region=asia-east1
             - |
               cat > /tmp/secrets.yaml << EOF
@@ -46,6 +46,9 @@ pipelines:
                 DATABASE_URL: "postgresql://postgres:${CLOUD_SQL_PASSWORD}@10.127.0.4:5432/postgres"
               EOF
             - kubectl apply -f /tmp/secrets.yaml
+            - kubectl apply -f k8s/migrate.yaml
+            - kubectl wait --for=condition=complete job/db-migrate --timeout=60s
+            - kubectl delete job db-migrate
             - kubectl apply -f k8s/app.yaml
             - kubectl rollout restart deployment/tasks-app
             - kubectl rollout status deployment/tasks-app

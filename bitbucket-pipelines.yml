@@ -33,7 +33,7 @@ pipelines:
             - echo "$GCP_KEY" > gcp-key.json
             - gcloud auth activate-service-account --key-file=gcp-key.json
             - gcloud config set project block-river-494405
-            - sudo apt-get install -y google-cloud-cli-gke-gcloud-auth-plugin
+            - apt-get install -y google-cloud-cli-gke-gcloud-auth-plugin
             - gcloud container clusters get-credentials block-river-asia --region=asia-east1
             - |
               cat > /tmp/secrets.yaml << EOF

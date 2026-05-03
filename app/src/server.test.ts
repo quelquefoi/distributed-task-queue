@@ -1,3 +1,19 @@
+jest.mock("./config/queue", () => ({
+  default: {
+    add: jest.fn(),
+  },
+}));
+
+jest.mock("./config/db", () => ({
+  default: {
+    task: {
+      create: jest.fn(),
+      update: jest.fn(),
+      findMany: jest.fn(),
+    },
+  },
+}));
+
 import request from "supertest";
 import os from "os";
 import app from "./app";

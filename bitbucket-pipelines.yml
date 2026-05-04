@@ -43,7 +43,7 @@ pipelines:
                 name: app-secrets
               type: Opaque
               stringData:
-                DATABASE_URL: "postgresql://postgres:${CLOUD_SQL_PASSWORD}@10.127.0.4:5432/postgres?sslmode=no-verify""
+                DATABASE_URL: "postgresql://postgres:${CLOUD_SQL_PASSWORD}@10.127.0.4:5432/postgres?sslmode=no-verify"
               EOF
             - kubectl apply -f /tmp/secrets.yaml
             - kubectl apply -f k8s/migrate.yaml

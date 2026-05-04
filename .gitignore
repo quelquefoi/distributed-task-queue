@@ -53,9 +53,6 @@ iam/
 # CI/CD
 cicd/
 
-# prisma
-generated/
-
 .env
 dist/
 k8s/secret.yaml

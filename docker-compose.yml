@@ -18,8 +18,10 @@ services:
       REDIS_PORT: "6379"
       PORT: "8080"
     depends_on:
-      - migrate
-      - redis
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_stated
 
   db:
     image: postgres:16-alpine

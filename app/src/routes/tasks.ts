@@ -21,10 +21,13 @@ router.post("/", async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-router.get("/", async (req: Request, res: Response) => {
-  const tasks: Task[] = await getRecentTask();
-
-  res.status(200).send({ tasks });
+router.get("/", async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const tasks: Task[] = await getRecentTask();
+    res.status(200).send({ tasks });
+  } catch (err) {
+    next(err);
+  }
 });
 
 export default router;

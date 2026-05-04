@@ -5,6 +5,10 @@ pipelines:
     main:
       - step:
           name: CI - Run Tests
+          condition:
+            changesets:
+              includePaths:
+                - "app/**"
           image: node:20
           caches:
             - node
@@ -15,6 +19,10 @@ pipelines:
 
       - step:
           name: CD - Build & Push Image
+          condition:
+            changesets:
+              includePaths:
+                - "app/**"
           services:
             - docker
           script:
@@ -28,6 +36,11 @@ pipelines:
 
       - step:
           name: CD - Deploy to GKE
+          condition:
+            changesets:
+              includePaths:
+                - "app/**"
+                - "k8s/**"
           script:
             - trap 'rm -f gcp-key.json' EXIT
             - echo "$GCP_KEY" > gcp-key.json
